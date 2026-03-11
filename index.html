@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Club's Official Oscar Predictions</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  html, body, #root { margin:0; padding:0; min-height:100vh; background:#08080A; }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-20px) scale(1.2)}}
+  @keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+  @keyframes revealText{0%{opacity:0;transform:scale(0.8);filter:blur(8px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+  @keyframes shimmerGold{0%{background-position:-200% center}100%{background-position:200% center}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 20px rgba(212,168,67,0.2)}50%{box-shadow:0 0 35px rgba(212,168,67,0.4)}}
+  .fade-transition{transition:opacity .35s ease,transform .35s ease}
+  .fade-in{opacity:1;transform:translateY(0)}.fade-out{opacity:0;transform:translateY(10px)}
+  .nominee-btn{transition:all .25s cubic-bezier(.22,1,.36,1);cursor:pointer;position:relative;overflow:hidden}
+  .nominee-btn:hover{transform:translateX(6px);background:rgba(212,168,67,0.06)!important}
+  .nominee-btn:active{transform:translateX(3px) scale(0.99)}
+  .bar-fill{transition:width .8s cubic-bezier(.22,1,.36,1)}
+  .gold-shimmer{background:linear-gradient(90deg,#D4A843,#E8D5A0,#D4A843,#E8D5A0,#D4A843);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmerGold 3s linear infinite}
+  *{box-sizing:border-box}
+  input::placeholder,textarea::placeholder{color:#555}
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(212,168,67,0.2);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const CATEGORIES = [
+  { id:"best_picture", title:"Best Picture", nominees:["Bugonia","F1","Frankenstein","Hamnet","Marty Supreme","One Battle After Another","The Secret Agent","Sentimental Value","Sinners","Train Dreams"] },
+  { id:"directing", title:"Best Director", nominees:["Chloé Zhao — Hamnet","Josh Safdie — Marty Supreme","Paul Thomas Anderson — One Battle After Another","Joachim Trier — Sentimental Value","Ryan Coogler — Sinners"] },
+  { id:"best_actor", title:"Best Actor", nominees:["Timothée Chalamet — Marty Supreme","Leonardo DiCaprio — One Battle After Another","Ethan Hawke — Blue Moon","Michael B. Jordan — Sinners","Wagner Moura — The Secret Agent"] },
+  { id:"best_actress", title:"Best Actress", nominees:["Jessie Buckley — Hamnet","Rose Byrne — If I Had Legs I'd Kick You","Kate Hudson — Song Sung Blue","Renate Reinsve — Sentimental Value","Emma Stone — Bugonia"] },
+  { id:"supporting_actor", title:"Best Supporting Actor", nominees:["Benicio Del Toro — One Battle After Another","Jacob Elordi — Frankenstein","Delroy Lindo — Sinners","Sean Penn — One Battle After Another","Stellan Skarsgård — Sentimental Value"] },
+  { id:"supporting_actress", title:"Best Supporting Actress", nominees:["Elle Fanning — Sentimental Value","Inga Ibsdotter Lilleaas — Sentimental Value","Amy Madigan — Weapons","Wunmi Mosaku — Sinners","Teyana Taylor — One Battle After Another"] },
+  { id:"adapted_screenplay", title:"Best Adapted Screenplay", nominees:["Bugonia — Will Tracy","Frankenstein — Guillermo del Toro","Hamnet — Maggie O'Farrell & Chloé Zhao","One Battle After Another — Paul Thomas Anderson","Train Dreams — Clint Bentley & Greg Kwedar"] },
+  { id:"original_screenplay", title:"Best Original Screenplay", nominees:["Blue Moon — Robert Kaplow","It Was Just an Accident — Jafar Panahi","Marty Supreme — Ronald Bronstein & Josh Safdie","Sentimental Value — Joachim Trier & Eskil Vogt","Sinners — Ryan Coogler"] },
+  { id:"animated_feature", title:"Best Animated Feature", nominees:["Arco","Elio","KPop Demon Hunters","Little Amélie or the Character of Rain","Zootopia 2"] },
+  { id:"international_feature", title:"Best International Feature", nominees:["Brazil — The Secret Agent","France — It Was Just an Accident","Norway — Sentimental Value","Spain — Sirât","Tunisia — The Voice of Hind Rajab"] },
+  { id:"casting", title:"Best Casting", nominees:["Hamnet — Nina Gold","Marty Supreme — Jennifer Venditti","One Battle After Another — Cassandra Kulukundis","The Secret Agent — Gabriel Domingues","Sinners — Francine Maisler"] },
+  { id:"original_song", title:"Best Original Song", nominees:['"Dear Me" — Diane Warren: Relentless','"Golden" — KPop Demon Hunters','"I Lied to You" — Sinners','"Sweet Dreams of Joy" — Viva Verdi!','"Train Dreams" — Train Dreams'] },
+];
+
+const ADMIN_PASSWORD = "oscars2026admin";
+const PHONE = "8436700059";
+const GOLD = "#D4A843";
+const GOLD_LIGHT = "#E8D5A0";
+const DARK = "#08080A";
+const CREAM = "#F5F0E8";
+const DEEP = "#13111A";
+const WINE = "#2A1520";
+
+const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+const encodePicks = (name, picks) => {
+  let code = "";
+  CATEGORIES.forEach(c => {
+    const i = c.nominees.indexOf(picks[c.id]);
+    code += i !== -1 ? CHARS[i] : "?";
+  });
+  return name.trim().toUpperCase().replace(/\s+/g, "_") + ":" + code;
+};
+
+const decodePicks = (raw) => {
+  try {
+    let code = raw.trim();
+    code = code.replace(/^🏆\s*Oscar\s*Picks\s*/i, "").trim();
+    const colonIdx = code.indexOf(":");
+    if (colonIdx === -1) return null;
+    const namePart = code.substring(0, colonIdx).replace(/_/g, " ");
+    const picksPart = code.substring(colonIdx + 1).toUpperCase();
+    if (picksPart.length !== CATEGORIES.length) return null;
+    const name = namePart.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+    const picks = {};
+    CATEGORIES.forEach((c, i) => {
+      const charIdx = CHARS.indexOf(picksPart[i]);
+      if (charIdx !== -1 && charIdx < c.nominees.length) picks[c.id] = c.nominees[charIdx];
+    });
+    return { name, picks };
+  } catch { return null; }
+};
+
+const FilmStrip = ({ side }) => (
+  <div style={{ position:"fixed",[side]:0,top:0,bottom:0,width:32,zIndex:1,opacity:0.06,pointerEvents:"none",overflow:"hidden" }}>
+    {Array.from({length:30}).map((_,i)=>(<div key={i} style={{width:20,height:14,margin:"6px auto",borderRadius:3,background:GOLD}}/>))}
+  </div>
+);
+
+const CinematicBG = () => {
+  const particles = React.useMemo(() =>
+    Array.from({length:12}).map(() => ({
+      w: 2+Math.random()*3, h: 2+Math.random()*3,
+      op: 0.08+Math.random()*0.12,
+      left: Math.random()*100, top: Math.random()*100,
+      dur: 6+Math.random()*8, delay: Math.random()*5,
+    })), []);
+  return (
+    <div style={{position:"fixed",inset:0,zIndex:0,overflow:"hidden",pointerEvents:"none"}}>
+      <div style={{position:"absolute",width:"120%",height:"120%",top:"-10%",left:"-10%",
+        background:`radial-gradient(ellipse 600px 400px at 20% 20%,rgba(212,168,67,0.08) 0%,transparent 70%),radial-gradient(ellipse 500px 500px at 80% 70%,rgba(120,40,60,0.1) 0%,transparent 70%),radial-gradient(ellipse 300px 300px at 60% 30%,rgba(212,168,67,0.05) 0%,transparent 70%),linear-gradient(175deg,${DEEP} 0%,${DARK} 40%,${WINE} 100%)`
+      }}/>
+      {particles.map((p,i)=>(<div key={i} style={{position:"absolute",width:p.w,height:p.h,borderRadius:"50%",background:GOLD,opacity:p.op,left:`${p.left}%`,top:`${p.top}%`,animation:`float ${p.dur}s ease-in-out infinite`,animationDelay:`${p.delay}s`}}/>))}
+    </div>
+  );
+};
+
+const StarDivider = () => (
+  <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,margin:"20px 0",opacity:0.3}}>
+    <div style={{width:40,height:1,background:GOLD}}/><span style={{color:GOLD,fontSize:10}}>★</span><div style={{width:40,height:1,background:GOLD}}/>
+  </div>
+);
+
+function OscarSurvey() {
+  const [selections, setSelections] = useState({});
+  const [currentStep, setCurrentStep] = useState(-1);
+  const [submitted, setSubmitted] = useState(false);
+  const [fadeIn, setFadeIn] = useState(true);
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState(false);
+  const [resultCode, setResultCode] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [textSent, setTextSent] = useState(false);
+
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [adminPw, setAdminPw] = useState("");
+  const [adminAuthed, setAdminAuthed] = useState(false);
+  const [adminError, setAdminError] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importedResults, setImportedResults] = useState([]);
+  const [importError, setImportError] = useState("");
+  const [expandedVoter, setExpandedVoter] = useState(null);
+
+  const transition = (cb) => { setFadeIn(false); setTimeout(()=>{cb();setFadeIn(true);},300); };
+  const handleSelect = (catId, nominee) => setSelections(p=>({...p,[catId]:nominee}));
+  const goNext = () => { if(currentStep<CATEGORIES.length-1) transition(()=>setCurrentStep(s=>s+1)); };
+  const goPrev = () => { if(currentStep>-1) transition(()=>setCurrentStep(s=>s-1)); };
+
+  const handleSubmit = () => {
+    const code = encodePicks(name.trim(), selections);
+    setResultCode(code);
+    setSubmitted(true);
+  };
+
+  const handleSendText = () => {
+    const msg = encodeURIComponent("🏆 Oscar Picks\n" + resultCode);
+    window.open("sms:" + PHONE + "?&body=" + msg, "_blank");
+    setTextSent(true);
+  };
+
+  const handleCopy = async () => {
+    try { await navigator.clipboard.writeText(resultCode); setCopied(true); setTimeout(()=>setCopied(false),2500); }
+    catch { setCopied(false); }
+  };
+
+  const handleImport = () => {
+    setImportError("");
+    const lines = importText.split(/\n/).map(s=>s.trim()).filter(Boolean);
+    const codes = lines.map(s => s.replace(/^🏆\s*Oscar\s*Picks\s*/i, "").trim()).filter(s => s.includes(":"));
+    const newResults = [];
+    const errors = [];
+    codes.forEach((code,i) => {
+      const decoded = decodePicks(code);
+      if (decoded) {
+        const isDupe = importedResults.some(r=>r.name===decoded.name) || newResults.some(r=>r.name===decoded.name);
+        if (!isDupe) newResults.push(decoded);
+        else errors.push('"' + decoded.name + '" already imported');
+      } else {
+        errors.push("Code #" + (i+1) + " is invalid");
+      }
+    });
+    if (newResults.length>0) { setImportedResults(prev=>[...prev,...newResults]); setImportText(""); }
+    if (errors.length>0) setImportError(errors.join(". "));
+  };
+
+  const handleRemoveVoter = (idx) => {
+    setImportedResults(prev => prev.filter((_,i) => i !== idx));
+    if (expandedVoter === idx) setExpandedVoter(null);
+  };
+
+  const handleAdminLogin = () => {
+    if(adminPw===ADMIN_PASSWORD){setAdminAuthed(true);setAdminError(false);}
+    else setAdminError(true);
+  };
+
+  const completedCount = Object.keys(selections).length;
+  const allCompleted = completedCount === CATEGORIES.length;
+
+  const shell = (children) => (
+    <div style={{minHeight:"100vh",position:"relative",fontFamily:"'DM Sans',sans-serif",color:CREAM}}>
+      <CinematicBG/><FilmStrip side="left"/><FilmStrip side="right"/>
+      <div style={{position:"relative",zIndex:2}}>{children}</div>
+    </div>
+  );
+
+  // ── ADMIN ──
+  if (showAdmin) {
+    if (!adminAuthed) {
+      return shell(
+        <div style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh",padding:24}}>
+          <div style={{textAlign:"center",maxWidth:400,animation:"fadeUp .5s ease forwards"}}>
+            <div style={{fontSize:40,marginBottom:16}}>🔐</div>
+            <h2 style={{fontFamily:"'Playfair Display',serif",fontSize:28,fontWeight:900,color:GOLD,margin:"0 0 8px"}}>Admin Access</h2>
+            <p style={{color:"#998E7D",fontSize:14,marginBottom:28}}>Enter the password to view all responses.</p>
+            <input type="password" placeholder="Password" value={adminPw}
+              onChange={e=>{setAdminPw(e.target.value);setAdminError(false);}}
+              onKeyDown={e=>e.key==="Enter"&&handleAdminLogin()}
+              style={{background:"rgba(255,255,255,0.06)",borderRadius:8,padding:"14px 20px",fontSize:16,color:CREAM,fontFamily:"'DM Sans',sans-serif",width:"100%",outline:"none",textAlign:"center",border:adminError?"1.5px solid #E06050":"1px solid rgba(212,168,67,0.25)",marginBottom:8}}
+            />
+            {adminError&&<p style={{color:"#E06050",fontSize:13,margin:"4px 0 12px"}}>Incorrect password</p>}
+            <div style={{display:"flex",gap:12,justifyContent:"center",marginTop:16}}>
+              <button onClick={()=>setShowAdmin(false)} style={{background:"transparent",border:"1px solid rgba(255,255,255,0.12)",borderRadius:30,padding:"12px 28px",color:"#998E7D",fontSize:14,fontFamily:"'DM Sans',sans-serif",cursor:"pointer"}}>← Back</button>
+              <button onClick={handleAdminLogin} style={{background:"linear-gradient(135deg,"+GOLD+",#B8922E)",color:DARK,border:"none",borderRadius:30,padding:"12px 28px",fontSize:14,fontWeight:600,fontFamily:"'DM Sans',sans-serif",cursor:"pointer"}}>Unlock</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const totalVoters = importedResults.length;
+    const tallies = {};
+    CATEGORIES.forEach(cat=>{
+      tallies[cat.id]={};
+      cat.nominees.forEach(n=>(tallies[cat.id][n]=0));
+      importedResults.forEach(r=>{if(r.picks[cat.id]&&tallies[cat.id][r.picks[cat.id]]!==undefined)tallies[cat.id][r.picks[cat.id]]++;});
+    });
+
+    return shell(
+      <div style={{padding:"32px 24px",maxWidth:800,margin:"0 auto"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:28,flexWrap:"wrap",gap:12}}>
+          <div>
+            <h1 style={{fontFamily:"'Playfair Display',serif",fontSize:32,fontWeight:900,color:GOLD,margin:0}}>Admin Dashboard</h1>
+            <p style={{color:"#998E7D",fontSize:14,margin:"4px 0 0"}}>{totalVoters} {totalVoters===1?"response":"responses"} imported</p>
+          </div>
+          <button onClick={()=>{setShowAdmin(false);setAdminAuthed(false);setAdminPw("");}} style={{background:"transparent",border:"1px solid rgba(255,255,255,0.12)",borderRadius:30,padding:"10px 24px",color:"#998E7D",fontSize:13,fontFamily:"'DM Sans',sans-serif",cursor:"pointer"}}>Log out</button>
+        </div>
+
+        {/* Import */}
+        <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(212,168,67,0.15)",borderRadius:16,padding:24,marginBottom:36}}>
+          <h3 style={{fontFamily:"'Playfair Display',serif",fontSize:18,fontWeight:700,color:CREAM,margin:"0 0 8px"}}>Import Predictions</h3>
+          <p style={{fontSize:13,color:"#998E7D",margin:"0 0 16px",lineHeight:1.5}}>
+            Paste the prediction codes from your text messages below. You can paste multiple codes at once — one per line.
+          </p>
+          <textarea placeholder={"Paste prediction codes here...\n(one per line)"} value={importText} onChange={e=>setImportText(e.target.value)}
+            style={{width:"100%",minHeight:100,background:"rgba(0,0,0,0.3)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:8,padding:14,fontSize:13,color:CREAM,fontFamily:"'DM Sans',sans-serif",resize:"vertical",outline:"none",lineHeight:1.6}}
+          />
+          {importError&&<p style={{color:"#E06050",fontSize:13,margin:"8px 0 0"}}>{importError}</p>}
+          <button onClick={handleImport} disabled={!importText.trim()} style={{
+            marginTop:12,background:importText.trim()?"linear-gradient(135deg,"+GOLD+",#B8922E)":"rgba(255,255,255,0.04)",
+            color:importText.trim()?DARK:"#555",border:"none",borderRadius:30,padding:"10px 28px",fontSize:14,fontWeight:600,fontFamily:"'DM Sans',sans-serif",cursor:importText.trim()?"pointer":"default",
+          }}>Import Picks</button>
+        </div>
+
+        {totalVoters===0?(
+          <div style={{textAlign:"center",padding:"40px 20px",background:"rgba(255,255,255,0.02)",borderRadius:16,border:"1px solid rgba(255,255,255,0.04)"}}>
+            <div style={{fontSize:48,marginBottom:12}}>📭</div>
+            <p style={{color:"#776E62",fontSize:16,margin:0}}>No predictions imported yet</p>
+            <p style={{color:"#554F47",fontSize:13,margin:"8px 0 0"}}>Paste the codes your friends text you above</p>
+          </div>
+        ):(
+          <React.Fragment>
+            <h2 style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:700,color:CREAM,margin:"0 0 16px"}}>Individual Picks</h2>
+            <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:48}}>
+              {importedResults.map((r,idx)=>{
+                const isExp=expandedVoter===idx;
+                return(
+                  <div key={idx} style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:12,overflow:"hidden"}}>
+                    <button onClick={()=>setExpandedVoter(isExp?null:idx)} style={{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",padding:"16px 20px",background:"transparent",border:"none",cursor:"pointer",color:CREAM,fontFamily:"'DM Sans',sans-serif"}}>
+                      <div style={{display:"flex",alignItems:"center",gap:12}}>
+                        <div style={{width:36,height:36,borderRadius:"50%",background:"linear-gradient(135deg,rgba(212,168,67,0.2),rgba(212,168,67,0.05))",border:"1px solid rgba(212,168,67,0.3)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:GOLD}}>
+                          {r.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{textAlign:"left"}}>
+                          <div style={{fontWeight:600,fontSize:15}}>{r.name}</div>
+                        </div>
+                      </div>
+                      <div style={{display:"flex",alignItems:"center",gap:12}}>
+                        <span onClick={(e)=>{e.stopPropagation();handleRemoveVoter(idx);}} style={{color:"#554F47",fontSize:12,textDecoration:"underline",cursor:"pointer"}}>remove</span>
+                        <span style={{color:GOLD,fontSize:18,transform:isExp?"rotate(180deg)":"rotate(0)",transition:"transform .2s ease"}}>▾</span>
+                      </div>
+                    </button>
+                    {isExp&&(
+                      <div style={{padding:"0 20px 20px",borderTop:"1px solid rgba(255,255,255,0.04)"}}>
+                        {CATEGORIES.map(cat=>(
+                          <div key={cat.id} style={{display:"flex",justifyContent:"space-between",padding:"10px 0",borderBottom:"1px solid rgba(255,255,255,0.03)",gap:16}}>
+                            <span style={{color:"#998E7D",fontSize:13,flexShrink:0}}>{cat.title}</span>
+                            <span style={{color:GOLD_LIGHT,fontSize:13,fontWeight:500,textAlign:"right"}}>{r.picks[cat.id]||"—"}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <h2 style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:700,color:CREAM,margin:"0 0 16px"}}>Vote Tallies</h2>
+            {CATEGORIES.map(cat=>{
+              const ct=tallies[cat.id]||{};
+              const sorted=[...cat.nominees].sort((a,b)=>(ct[b]||0)-(ct[a]||0));
+              return(
+                <div key={cat.id} style={{marginBottom:32}}>
+                  <h3 style={{fontFamily:"'Playfair Display',serif",fontSize:17,fontWeight:700,color:GOLD,margin:"0 0 12px"}}>{cat.title}</h3>
+                  {sorted.map(nom=>{
+                    const v=ct[nom]||0;
+                    const pct=totalVoters>0?(v/totalVoters)*100:0;
+                    return(
+                      <div key={nom} style={{display:"flex",alignItems:"center",gap:12,marginBottom:6}}>
+                        <div style={{flex:1,minWidth:0}}>
+                          <div style={{fontSize:13,color:"#B0A898",marginBottom:3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{nom}</div>
+                          <div style={{background:"rgba(255,255,255,0.06)",borderRadius:4,height:5,overflow:"hidden"}}>
+                            <div className="bar-fill" style={{height:"100%",width:pct+"%",borderRadius:4,background:"linear-gradient(90deg,"+GOLD+",#B8922E)"}}/>
+                          </div>
+                        </div>
+                        <span style={{fontSize:13,color:GOLD,fontWeight:600,minWidth:52,textAlign:"right"}}>{v} ({Math.round(pct)}%)</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </React.Fragment>
+        )}
+      </div>
+    );
+  }
+
+  // ── THANK YOU ──
+  if (submitted) {
+    return shell(
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh",padding:24}}>
+        <div style={{textAlign:"center",maxWidth:500}}>
+          <div style={{fontSize:72,marginBottom:20,animation:"revealText .8s ease forwards",filter:"drop-shadow(0 0 40px rgba(212,168,67,0.3))"}}>🏆</div>
+          <h1 style={{fontFamily:"'Playfair Display',serif",fontSize:"clamp(28px,5vw,44px)",fontWeight:900,margin:"0 0 12px",lineHeight:1.1}}>
+            <span className="gold-shimmer">And the envelope<br/>is sealed.</span>
+          </h1>
+          <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:20,fontStyle:"italic",color:"#C4B99A",margin:"0 0 8px",animation:"fadeUp .6s ease .3s forwards",opacity:0}}>
+            Thank you, {name}.
+          </p>
+          <StarDivider/>
+          <p style={{fontSize:15,color:"#776E62",lineHeight:1.7,maxWidth:400,margin:"0 auto",animation:"fadeUp .6s ease .5s forwards",opacity:0}}>
+            One last step — tap the button below to text your predictions. It only takes a second.
+          </p>
+
+          <div style={{marginTop:28,animation:"fadeUp .6s ease .7s forwards",opacity:0}}>
+            <button onClick={handleSendText} style={{
+              background:"linear-gradient(135deg,"+GOLD+",#B8922E)",color:DARK,
+              border:"none",borderRadius:40,padding:"18px 44px",fontSize:16,fontWeight:700,
+              fontFamily:"'DM Sans',sans-serif",cursor:"pointer",letterSpacing:".04em",
+              boxShadow:"0 4px 24px rgba(212,168,67,0.3)",
+              animation: textSent ? "none" : "pulseGlow 2s ease-in-out infinite",
+            }}>
+              {textSent ? "✓ Message Opened!" : "📱  Send My Picks"}
+            </button>
+          </div>
+
+          {textSent && (
+            <p style={{fontSize:13,color:"#998E7D",marginTop:16,animation:"fadeUp .4s ease forwards"}}>
+              Just hit send in your messages app and you're done!
+            </p>
+          )}
+
+          <div style={{marginTop:24,animation:"fadeUp .6s ease .9s forwards",opacity:0}}>
+            <p style={{fontSize:12,color:"#554F47",margin:"0 0 8px"}}>Or copy your prediction code:</p>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+              <input readOnly value={resultCode} id="result-code" style={{
+                background:"rgba(0,0,0,0.3)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:8,
+                padding:"10px 14px",fontSize:11,color:"#998E7D",fontFamily:"monospace",
+                width:"100%",maxWidth:280,outline:"none",textAlign:"center",
+              }}/>
+              <button onClick={handleCopy} style={{
+                background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.1)",
+                borderRadius:8,padding:"10px 16px",color:copied?GOLD:"#998E7D",fontSize:12,
+                fontFamily:"'DM Sans',sans-serif",cursor:"pointer",whiteSpace:"nowrap",
+              }}>{copied?"Copied!":"Copy"}</button>
+            </div>
+          </div>
+
+          <div style={{marginTop:48,animation:"fadeUp .6s ease 1.1s forwards",opacity:0}}>
+            <button onClick={()=>{setSubmitted(false);setCurrentStep(-1);setSelections({});setName("");setShowAdmin(true);}} style={{
+              background:"transparent",border:"none",color:"#44403A",fontSize:12,cursor:"pointer",fontFamily:"'DM Sans',sans-serif",textDecoration:"underline",textUnderlineOffset:3,
+            }}>Admin</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── INTRO ──
+  if (currentStep===-1) {
+    const filmNames = CATEGORIES.flatMap(c=>c.nominees).filter(n=>!n.startsWith('"'));
+    const uniqueFilms = [...new Set(filmNames.map(f=>f.split(" — ")[0]))].slice(0,14);
+    const tickerText = uniqueFilms.join("  ·  ")+"  ·  ";
+
+    return shell(
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh",padding:24}}>
+        <div className={"fade-transition " + (fadeIn?"fade-in":"fade-out")} style={{textAlign:"center",maxWidth:560}}>
+          <div style={{fontSize:80,marginBottom:8,animation:"fadeUp .6s ease forwards",filter:"drop-shadow(0 0 40px rgba(212,168,67,0.3))"}}>🏆</div>
+
+          <div style={{overflow:"hidden",width:"100%",marginBottom:28,height:20,animation:"fadeIn 1s ease .3s forwards",opacity:0}}>
+            <div style={{display:"flex",whiteSpace:"nowrap",animation:"tickerScroll 30s linear infinite",fontFamily:"'Cormorant Garamond',serif",fontSize:13,color:GOLD,letterSpacing:".1em",textTransform:"uppercase",opacity:0.3}}>
+              <span>{tickerText}</span><span>{tickerText}</span>
+            </div>
+          </div>
+
+          <h1 style={{fontFamily:"'Playfair Display',serif",fontSize:"clamp(32px,6.5vw,52px)",fontWeight:900,margin:"0 0 4px",lineHeight:1.08,letterSpacing:"-.02em",animation:"fadeUp .6s ease .15s forwards",opacity:0}}>
+            <span className="gold-shimmer">Movie Club's Official<br/>Oscar Predictions</span>
+          </h1>
+
+          <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"clamp(18px,3.5vw,26px)",fontWeight:300,fontStyle:"italic",color:"#C4B99A",margin:"0 0 4px",letterSpacing:".02em",animation:"fadeUp .6s ease .25s forwards",opacity:0}}>
+            98th Academy Awards
+          </p>
+          <p style={{fontSize:13,color:"#776E62",letterSpacing:".15em",textTransform:"uppercase",margin:"0 0 36px",animation:"fadeUp .6s ease .3s forwards",opacity:0}}>
+            Sunday, March 15, 2026 · Dolby Theatre
+          </p>
+
+          <StarDivider/>
+
+          <p style={{fontSize:15,color:"#998E7D",margin:"0 auto 32px",lineHeight:1.7,maxWidth:400,animation:"fadeUp .6s ease .4s forwards",opacity:0}}>
+            Cast your vote across 12 categories. Who takes home the gold?
+          </p>
+
+          <div style={{animation:"fadeUp .6s ease .5s forwards",opacity:0,marginBottom:24}}>
+            <label style={{display:"block",fontSize:11,color:GOLD,fontWeight:600,marginBottom:8,letterSpacing:".15em",textTransform:"uppercase"}}>
+              Your Name <span style={{color:"#E06050"}}>*</span>
+            </label>
+            <input type="text" placeholder="Enter your name" value={name}
+              onChange={e=>{setName(e.target.value);if(e.target.value.trim())setNameError(false);}}
+              style={{background:"rgba(255,255,255,0.04)",borderRadius:8,padding:"14px 20px",fontSize:16,color:CREAM,fontFamily:"'DM Sans',sans-serif",width:"100%",maxWidth:300,outline:"none",textAlign:"center",border:nameError?"1.5px solid #E06050":"1px solid rgba(212,168,67,0.2)"}}
+            />
+            {nameError&&<p style={{color:"#E06050",fontSize:13,marginTop:8,marginBottom:0}}>Please enter your name to continue</p>}
+          </div>
+
+          <div style={{animation:"fadeUp .6s ease .6s forwards",opacity:0}}>
+            <button onClick={()=>{if(!name.trim()){setNameError(true);return;}transition(()=>setCurrentStep(0));}}
+              style={{background:name.trim()?"linear-gradient(135deg,"+GOLD+",#B8922E)":"rgba(255,255,255,0.06)",color:name.trim()?DARK:"#555",border:"none",borderRadius:40,padding:"16px 52px",fontSize:15,fontWeight:700,fontFamily:"'DM Sans',sans-serif",cursor:"pointer",letterSpacing:".08em",textTransform:"uppercase",boxShadow:name.trim()?"0 4px 24px rgba(212,168,67,0.25)":"none",transition:"all .3s ease"}}
+            >Begin →</button>
+          </div>
+
+          <div style={{marginTop:48,animation:"fadeUp .6s ease .8s forwards",opacity:0}}>
+            <button onClick={()=>setShowAdmin(true)} style={{background:"transparent",border:"none",color:"#44403A",fontSize:12,cursor:"pointer",fontFamily:"'DM Sans',sans-serif",textDecoration:"underline",textUnderlineOffset:3}}>Admin</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── QUESTIONS ──
+  const category = CATEGORIES[currentStep];
+  const selected = selections[category.id];
+  const stepNum = currentStep+1;
+
+  return shell(
+    <div style={{display:"flex",flexDirection:"column",minHeight:"100vh"}}>
+      <div style={{position:"sticky",top:0,zIndex:10,background:"rgba(8,8,10,0.88)",backdropFilter:"blur(16px)",padding:"16px 24px 12px",borderBottom:"1px solid rgba(212,168,67,0.06)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",maxWidth:600,margin:"0 auto 10px"}}>
+          <span style={{fontSize:11,color:"#776E62",fontWeight:500,letterSpacing:".1em",textTransform:"uppercase"}}>{stepNum} of {CATEGORIES.length}</span>
+          <span style={{fontSize:11,color:GOLD,fontWeight:500,letterSpacing:".1em"}}>{completedCount} picked</span>
+        </div>
+        <div style={{maxWidth:600,margin:"0 auto",height:2,background:"rgba(255,255,255,0.04)",borderRadius:1,overflow:"hidden"}}>
+          <div style={{height:"100%",width:(stepNum/CATEGORIES.length)*100+"%",background:"linear-gradient(90deg,"+GOLD+","+GOLD_LIGHT+","+GOLD+")",backgroundSize:"200% auto",animation:"shimmerGold 2s linear infinite",borderRadius:1,transition:"width .4s ease"}}/>
+        </div>
+      </div>
+
+      <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",padding:"32px 24px"}}>
+        <div className={"fade-transition " + (fadeIn?"fade-in":"fade-out")} style={{maxWidth:520,width:"100%"}}>
+          <div style={{marginBottom:28,paddingBottom:20,borderBottom:"1px solid rgba(212,168,67,0.1)"}}>
+            <p style={{fontSize:11,color:"#776E62",letterSpacing:".2em",textTransform:"uppercase",margin:"0 0 8px"}}>Category {stepNum}</p>
+            <h2 style={{fontFamily:"'Playfair Display',serif",fontSize:"clamp(26px,5vw,38px)",fontWeight:900,color:CREAM,margin:0,lineHeight:1.1}}>{category.title}</h2>
+          </div>
+          <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:17,color:"#776E62",margin:"0 0 20px",fontStyle:"italic"}}>And the nominees are...</p>
+
+          <div style={{display:"flex",flexDirection:"column",gap:6}}>
+            {category.nominees.map((nominee,i)=>{
+              const isSel=selected===nominee;
+              return(
+                <button key={nominee} className="nominee-btn" onClick={()=>handleSelect(category.id,nominee)}
+                  style={{display:"flex",alignItems:"center",gap:14,width:"100%",textAlign:"left",
+                    background:isSel?"linear-gradient(135deg,rgba(212,168,67,0.12),rgba(212,168,67,0.04))":"rgba(255,255,255,0.02)",
+                    border:isSel?"1.5px solid rgba(212,168,67,0.5)":"1.5px solid rgba(255,255,255,0.05)",
+                    borderRadius:12,padding:"16px 20px",color:isSel?GOLD_LIGHT:"#B0A898",fontFamily:"'DM Sans',sans-serif",
+                    fontSize:15,fontWeight:isSel?600:400,lineHeight:1.4,animation:"fadeUp .35s ease "+(i*.04)+"s forwards",opacity:0,
+                    boxShadow:isSel?"0 2px 16px rgba(212,168,67,0.08)":"none"}}>
+                  <span style={{width:22,height:22,borderRadius:"50%",border:isSel?"2px solid "+GOLD:"2px solid rgba(255,255,255,0.12)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,background:isSel?"linear-gradient(135deg,"+GOLD+",#B8922E)":"transparent",transition:"all .25s ease",boxShadow:isSel?"0 0 12px rgba(212,168,67,0.3)":"none"}}>
+                    {isSel&&<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke={DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                  </span>
+                  <span>{nominee}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div style={{position:"sticky",bottom:0,background:"rgba(8,8,10,0.92)",backdropFilter:"blur(16px)",padding:"16px 24px",borderTop:"1px solid rgba(212,168,67,0.06)"}}>
+        <div style={{maxWidth:520,margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <button onClick={goPrev} style={{background:"transparent",border:"1px solid rgba(255,255,255,0.1)",borderRadius:30,padding:"12px 24px",color:"#998E7D",fontSize:14,fontFamily:"'DM Sans',sans-serif",cursor:"pointer",fontWeight:500}}>← Back</button>
+          {currentStep<CATEGORIES.length-1?(
+            <button onClick={goNext} disabled={!selected} style={{
+              background:selected?"linear-gradient(135deg,"+GOLD+",#B8922E)":"rgba(255,255,255,0.04)",
+              color:selected?DARK:"#444",border:"none",borderRadius:30,padding:"12px 32px",fontSize:14,fontWeight:600,
+              fontFamily:"'DM Sans',sans-serif",cursor:selected?"pointer":"default",letterSpacing:".04em",
+              boxShadow:selected?"0 4px 20px rgba(212,168,67,0.2)":"none",transition:"all .3s ease",
+            }}>Next →</button>
+          ):(
+            <button onClick={handleSubmit} disabled={!allCompleted} style={{
+              background:allCompleted?"linear-gradient(135deg,"+GOLD+",#B8922E)":"rgba(255,255,255,0.04)",
+              color:allCompleted?DARK:"#444",border:"none",borderRadius:30,padding:"12px 32px",fontSize:14,fontWeight:600,
+              fontFamily:"'DM Sans',sans-serif",cursor:allCompleted?"pointer":"default",letterSpacing:".04em",
+              boxShadow:allCompleted?"0 4px 20px rgba(212,168,67,0.2)":"none",transition:"all .3s ease",
+            }}>Submit Picks 🏆</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<OscarSurvey/>, document.getElementById("root"));
+</script>
+</body>
+</html>
